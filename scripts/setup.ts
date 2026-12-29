@@ -5,7 +5,7 @@ import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
 import { migrate as migrateLite } from "drizzle-orm/pglite/migrator";
 import { getDb } from "../src/db";
 import { shops } from "../src/db/schema";
-import { seed } from "../src/db/seed";
+import { addDemoLogin, demoLogin, seed } from "../src/db/seed";
 
 async function main() {
   if (existsSync(".env")) process.loadEnvFile(".env");
@@ -15,12 +15,18 @@ async function main() {
   else await migrateLite(db as unknown as Parameters<typeof migrateLite>[0], config);
   console.log("Tables are ready.");
 
+  if (process.env.DATABASE_URL) {
+    console.log("Online database: no sample data added. Create an account on the website.");
+    return;
+  }
   if ((await db.select().from(shops).limit(1)).length) {
     console.log("Data already exists, so nothing was added.");
   } else {
     await seed(db);
     console.log("Sample data added.");
   }
+  await addDemoLogin(db);
+  console.log(`Demo login: ${demoLogin.email} / ${demoLogin.password}`);
 }
 
 main().then(

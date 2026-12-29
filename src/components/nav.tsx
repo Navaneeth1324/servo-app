@@ -1,8 +1,9 @@
 "use client";
 
-import { CalendarClock, LayoutDashboard, Users, Cog } from "lucide-react";
+import { CalendarClock, LayoutDashboard, LogOut, Users, Cog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logout } from "@/app/(auth)/actions";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -16,9 +17,14 @@ export function Nav({ shop, city }: { shop: string; city: string }) {
   const path = usePathname();
   return (
     <>
-      <header className="flex items-baseline justify-between gap-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:hidden">
+      <header className="flex items-center justify-between gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:hidden">
         <span className="text-xl font-extrabold tracking-tight text-brand">Servo</span>
-        <span className="truncate text-sm text-muted">{shop}</span>
+        <span className="ml-auto truncate text-sm text-muted">{shop}</span>
+        <form action={logout}>
+          <button aria-label="Log out" className="grid size-11 place-items-center rounded-full text-muted hover:text-ink">
+            <LogOut aria-hidden className="size-5" />
+          </button>
+        </form>
       </header>
 
       <nav
@@ -50,6 +56,11 @@ export function Nav({ shop, city }: { shop: string; city: string }) {
         <div className="mt-auto hidden px-3 pb-2 md:block">
           <p className="font-semibold">{shop}</p>
           <p className="text-sm text-muted">{city}</p>
+          <form action={logout}>
+            <button className="mt-2 flex min-h-11 items-center gap-2 text-[15px] font-semibold text-muted hover:text-ink">
+              <LogOut aria-hidden className="size-4" /> Log out
+            </button>
+          </form>
         </div>
       </nav>
     </>

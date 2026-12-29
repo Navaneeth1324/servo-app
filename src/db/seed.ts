@@ -1,6 +1,11 @@
+import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "./index";
 import { customers, orders, parts, shops, users, type OrderStatus } from "./schema";
+import { hashPassword } from "../lib/auth";
 import { addDays, today } from "../lib/dates";
+
+// For the sample data on your own computer only. setup.ts never adds it to an online database.
+export const demoLogin = { email: "rajesh@processparts.example", password: "servo-demo-2027" };
 
 type SeedCustomer = {
   name: string;
@@ -69,8 +74,17 @@ async function addShop(
   return shopId;
 }
 
+/** Lets the sample owner log in, also when the sample data is from before login existed. */
+export async function addDemoLogin(db: Db) {
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(demoLogin.password) })
+    .where(and(eq(users.email, demoLogin.email), isNull(users.passwordHash)));
+}
+
 export async function seed(db: Db) {
   const first = await addShop(db, { name: "Demo Process Parts", city: "Vapi", slug: "processparts" }, ["Rajesh Kulkarni", "Sameer Jadhav", "Deepak More"], partsWorkshop);
   const second = await addShop(db, { name: "Demo Seal Makers", city: "Jaipur", slug: "sealmakers" }, ["Neha Sharma", "Arjun Meena"], secondWorkshop);
+  await addDemoLogin(db);
   return { first, second };
 }

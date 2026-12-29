@@ -1,16 +1,20 @@
-import { asc } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getDb } from "@/db";
-import { shops } from "@/db/schema";
+import { findSession } from "./auth";
 
-/**
- * Which shop is looking at the page?
- *
- * WEEK 2: there is no login yet, so this always returns the first sample shop.
- * Replace the inside of this function with the logged-in user's shop.
- * Do not put the site online with real customers before that is done.
- */
+export const SESSION_COOKIE = "servo_session";
+
+/** The logged-in user and their workshop, or null. Looked up once per page load. */
+export const getSession = cache(async () => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? findSession(getDb(), token) : null;
+});
+
+/** Every private page calls this first. Visitors who are not logged in go to the login page. */
 export async function getCurrentShop() {
-  const [shop] = await getDb().select().from(shops).orderBy(asc(shops.id)).limit(1);
-  if (!shop) throw new Error("No shop found. Run: npm run db:setup");
-  return shop;
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session.shop;
 }

@@ -35,7 +35,7 @@ export const users = pgTable(
     name: text().notNull(),
     email: text().notNull().unique(),
     role: userRole().notNull(),
-    // Filled in during week 2. Only ever store a hash, never the password.
+    // A scrypt hash, never the password itself. Empty means this person cannot log in yet.
     passwordHash: text("password_hash"),
   },
   (t) => [unique("users_id_shop").on(t.id, t.shopId), index("users_shop").on(t.shopId)],
@@ -109,6 +109,29 @@ export const orders = pgTable(
       foreignColumns: [users.id, users.shopId],
     }),
   ],
+);
+
+/** One row per logged-in browser. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    // SHA-256 of the cookie, so a leaked database cannot be used to log in.
+    tokenHash: text("token_hash").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessions_user").on(t.userId)],
+);
+
+/** Wrong passwords, kept briefly to slow down guessing. */
+export const loginFailures = pgTable(
+  "login_failures",
+  {
+    id: serial().primaryKey(),
+    email: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("login_failures_email").on(t.email, t.createdAt)],
 );
 
 export type OrderStatus = (typeof orderStatus.enumValues)[number];
