@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
-import { and, count, eq, gt, lt } from "drizzle-orm";
+import { and, count, eq, gt, lt, or, sql } from "drizzle-orm";
 import type { Db } from "../db";
 import { loginFailures, sessions, shops, users } from "../db/schema";
 
@@ -55,15 +55,22 @@ let dummyHash: Promise<string> | undefined;
 
 export type LoginResult = { userId: number } | { error: "wrong" | "too-many" };
 
-export async function checkLogin(db: Db, rawEmail: string, password: string): Promise<LoginResult> {
-  const email = cleanEmail(rawEmail);
+/** `rawId` is either the email or the short ID. Capital letters do not matter. */
+export async function checkLogin(db: Db, rawId: string, password: string): Promise<LoginResult> {
+  const id = cleanEmail(rawId);
   const since = new Date(Date.now() - FAILURE_WINDOW_MS);
   await db.delete(loginFailures).where(lt(loginFailures.createdAt, since));
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(or(eq(users.email, id), eq(sql`lower(${users.username})`, id)));
+  // Count email and ID tries together, so using both does not give extra guesses.
+  const email = user?.email ?? id;
 
   const [failures] = await db.select({ n: count() }).from(loginFailures).where(eq(loginFailures.email, email));
   if (failures.n >= MAX_FAILURES) return { error: "too-many" };
 
-  const [user] = await db.select().from(users).where(eq(users.email, email));
   // Do the same slow work for unknown emails, so timing does not reveal who has an account.
   const hash = user?.passwordHash ?? (await (dummyHash ??= hashPassword(randomBytes(16).toString("hex"))));
   const correct = await verifyPassword(password, hash);

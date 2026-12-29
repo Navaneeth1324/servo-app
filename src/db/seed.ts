@@ -1,11 +1,11 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db } from "./index";
 import { customers, orders, parts, shops, users, type OrderStatus } from "./schema";
 import { hashPassword } from "../lib/auth";
 import { addDays, today } from "../lib/dates";
 
 // For the sample data on your own computer only. setup.ts never adds it to an online database.
-export const demoLogin = { email: "rajesh@processparts.example", password: "servo-demo-2027" };
+export const demoLogin = { email: "rajesh@processparts.example", username: "Nava1324", password: "servo-demo-2027" };
 
 type SeedCustomer = {
   name: string;
@@ -74,12 +74,20 @@ async function addShop(
   return shopId;
 }
 
-/** Lets the sample owner log in, also when the sample data is from before login existed. */
+/**
+ * DEMO_PASSWORD in your private .env file replaces the public password above.
+ * Lets the sample owner log in, also when the sample data is from before login existed.
+ */
 export async function addDemoLogin(db: Db) {
+  const own = process.env.DEMO_PASSWORD;
+  const hash = await hashPassword(own || demoLogin.password);
   await db
     .update(users)
-    .set({ passwordHash: await hashPassword(demoLogin.password) })
-    .where(and(eq(users.email, demoLogin.email), isNull(users.passwordHash)));
+    .set({
+      username: demoLogin.username,
+      passwordHash: own ? hash : sql`coalesce(${users.passwordHash}, ${hash})`,
+    })
+    .where(eq(users.email, demoLogin.email));
 }
 
 export async function seed(db: Db) {

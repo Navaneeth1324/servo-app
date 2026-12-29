@@ -29,13 +29,13 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const email = text(form, "email").trim();
   const password = text(form, "password");
   const values = { email };
-  if (!email || !password) return { error: "Enter your email and password.", values };
-  if (email.length > 254 || password.length > 128) return { error: "Wrong email or password.", values };
+  if (!email || !password) return { error: "Enter your email or ID, and your password.", values };
+  if (email.length > 254 || password.length > 128) return { error: "Wrong ID or password.", values };
 
   const result = await checkLogin(getDb(), email, password);
   if ("error" in result) {
     return {
-      error: result.error === "too-many" ? "Too many wrong tries. Wait 15 minutes, then try again." : "Wrong email or password.",
+      error: result.error === "too-many" ? "Too many wrong tries. Wait 15 minutes, then try again." : "Wrong ID or password.",
       values,
     };
   }

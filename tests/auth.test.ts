@@ -61,3 +61,12 @@ test("ten wrong passwords pause that email", async () => {
   assert.deepEqual(await checkLogin(db, account.email, account.password), { error: "too-many" });
   assert.deepEqual(await checkLogin(db, "nobody@example.com", "wrong"), { error: "wrong" });
 });
+
+test("a short ID works like the email, and shares its wrong-password limit", async () => {
+  const other = { ...account, email: "ravi@example.com" };
+  const userId = await createAccount(db, other);
+  await db.update(schema.users).set({ username: "Ravi99" }).where(eq(schema.users.id, userId!));
+  assert.deepEqual(await checkLogin(db, "ravi99", other.password), { userId });
+  for (let i = 0; i < 10; i++) await checkLogin(db, i % 2 ? "RAVI99" : other.email, "wrong");
+  assert.deepEqual(await checkLogin(db, "Ravi99", other.password), { error: "too-many" });
+});

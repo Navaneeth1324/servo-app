@@ -17,7 +17,7 @@ npm run db:setup
 npm run dev
 ```
 
-Open http://localhost:3000. Create an account, or use the demo login that `npm run db:setup` prints to see the sample data. Press Ctrl+C in the terminal to stop.
+Open http://localhost:3000. Create an account, or use the demo login that `npm run db:setup` prints to see the sample data. To choose your own demo password, put `DEMO_PASSWORD=...` in a file called `.env` and run `npm run db:setup` again. Press Ctrl+C in the terminal to stop.
 
 You don't need to install PostgreSQL. A small built-in version keeps its data in the `.data` folder. To start again with fresh sample data, stop the app, delete `.data` and run `npm run db:setup`.
 

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   date,
   foreignKey,
@@ -9,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 /*
@@ -34,11 +36,13 @@ export const users = pgTable(
     shopId: integer("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
     name: text().notNull(),
     email: text().notNull().unique(),
+    // Optional short ID that can be typed instead of the email.
+    username: text(),
     role: userRole().notNull(),
     // A scrypt hash, never the password itself. Empty means this person cannot log in yet.
     passwordHash: text("password_hash"),
   },
-  (t) => [unique("users_id_shop").on(t.id, t.shopId), index("users_shop").on(t.shopId)],
+  (t) => [unique("users_id_shop").on(t.id, t.shopId), index("users_shop").on(t.shopId), uniqueIndex("users_username").on(sql`lower(${t.username})`)],
 );
 
 export const customers = pgTable(

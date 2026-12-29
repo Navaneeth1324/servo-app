@@ -10,7 +10,8 @@ One entry per working day. Upcoming work is in [Issues](https://github.com/Navan
 - Built the dashboard, customers, orders and due pages, for computers and phones
 - Changed the demo to a workshop making parts for chemical solvent plants
 - Added sign-up, login and logout
-- Wrote 9 automatic tests
+- Let the owner log in with a short ID as well as an email
+- Wrote 10 automatic tests
 
 **Next:** run the login version on the Mac and phone
 

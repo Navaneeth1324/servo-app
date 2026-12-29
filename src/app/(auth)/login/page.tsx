@@ -15,7 +15,7 @@ export default function LoginPage() {
         button="Log in"
         busy="Logging in…"
         fields={[
-          { name: "email", label: "Email", type: "email", autoComplete: "username" },
+          { name: "email", label: "Email or ID", autoComplete: "username" },
           { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
         ]}
       />

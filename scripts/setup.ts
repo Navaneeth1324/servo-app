@@ -26,7 +26,7 @@ async function main() {
     console.log("Sample data added.");
   }
   await addDemoLogin(db);
-  console.log(`Demo login: ${demoLogin.email} / ${demoLogin.password}`);
+  console.log(`Demo login: ${demoLogin.username} / ${process.env.DEMO_PASSWORD ? "(your DEMO_PASSWORD from .env)" : demoLogin.password}`);
 }
 
 main().then(
