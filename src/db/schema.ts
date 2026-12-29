@@ -1,0 +1,114 @@
+import {
+  date,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+/*
+ * Every customer, part and order carries a shopId.
+ * The foreign keys below use (id, shopId) together, so the database itself
+ * refuses to link one workshop's order to another workshop's customer.
+ */
+
+export const userRole = pgEnum("user_role", ["owner", "machinist"]);
+export const orderStatus = pgEnum("order_status", ["new", "making", "delivered", "paid"]);
+
+export const shops = pgTable("shops", {
+  id: serial().primaryKey(),
+  name: text().notNull(),
+  city: text().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const users = pgTable(
+  "users",
+  {
+    id: serial().primaryKey(),
+    shopId: integer("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    email: text().notNull().unique(),
+    role: userRole().notNull(),
+    // Filled in during week 2. Only ever store a hash, never the password.
+    passwordHash: text("password_hash"),
+  },
+  (t) => [unique("users_id_shop").on(t.id, t.shopId), index("users_shop").on(t.shopId)],
+);
+
+export const customers = pgTable(
+  "customers",
+  {
+    id: serial().primaryKey(),
+    shopId: integer("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    contact: text().notNull(),
+    phone: text().notNull(),
+    area: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("customers_id_shop").on(t.id, t.shopId),
+    index("customers_shop_name").on(t.shopId, t.name),
+  ],
+);
+
+export const parts = pgTable(
+  "parts",
+  {
+    id: serial().primaryKey(),
+    shopId: integer("shop_id").notNull(),
+    customerId: integer("customer_id").notNull(),
+    name: text().notNull(),
+    material: text().notNull(),
+    // When the plant is expected to need a new one.
+    replaceBy: date("replace_by"),
+  },
+  (t) => [
+    // Includes customerId so an order cannot pair a customer with someone else's part.
+    unique("parts_id_customer_shop").on(t.id, t.customerId, t.shopId),
+    index("parts_shop_due").on(t.shopId, t.replaceBy),
+    foreignKey({
+      name: "parts_customer_fk",
+      columns: [t.customerId, t.shopId],
+      foreignColumns: [customers.id, customers.shopId],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: serial().primaryKey(),
+    shopId: integer("shop_id").notNull(),
+    customerId: integer("customer_id").notNull(),
+    partId: integer("part_id").notNull(),
+    machinistId: integer("machinist_id"),
+    quantity: integer().notNull(),
+    status: orderStatus().notNull().default("new"),
+    deliveryDate: date("delivery_date").notNull(),
+    // Whole rupees, for the full order.
+    price: integer().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("orders_shop_delivery").on(t.shopId, t.deliveryDate),
+    foreignKey({
+      name: "orders_part_fk",
+      columns: [t.partId, t.customerId, t.shopId],
+      foreignColumns: [parts.id, parts.customerId, parts.shopId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "orders_machinist_fk",
+      columns: [t.machinistId, t.shopId],
+      foreignColumns: [users.id, users.shopId],
+    }),
+  ],
+);
+
+export type OrderStatus = (typeof orderStatus.enumValues)[number];
