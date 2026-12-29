@@ -1,6 +1,6 @@
 # Progress
 
-One entry per working day. Upcoming work is in [Issues](https://github.com/Navaneeth1324/servo-app/issues), grouped by week in [Milestones](https://github.com/Navaneeth1324/servo-app/milestones).
+One entry per working day. Upcoming work is in [Issues](https://github.com/Navaneeth1324/servo-app/issues), grouped by day in [Milestones](https://github.com/Navaneeth1324/servo-app/milestones).
 
 ## Tue 29 Dec 2026
 
